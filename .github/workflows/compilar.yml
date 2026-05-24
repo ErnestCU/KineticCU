@@ -87,9 +87,23 @@ jobs:
         # Crear archivo .desktop obligatorio para Linux
         echo -e "[Desktop Entry]\nType=Application\nName=KineticCU\nExec=KineticCU\nIcon=kineticcu\nCategories=Science;Education;" > AppDir/kineticcu.desktop
         
-        # Descargar AppRun e integrarlo
-        wget -O AppDir/AppRun https://github.com/AppImage/AppImageKit/releases/download/13/AppRun-x86_64
+        # Descarga de AppRun mediante curl para evitar bloqueos
+        curl -L -o AppDir/AppRun https://github.com/AppImage/AppImageKit/releases/download/continuous/AppRun-x86_64
         chmod +x AppDir/AppRun
+
+    - name: Generar Instalador .AppImage Oficial (Linux)
+      if: matrix.os == 'ubuntu-latest'
+      run: |
+        curl -L -o appimagetool-x86_64.AppImage https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+        chmod +x appimagetool-x86_64.AppImage
+        ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir KineticCU-x86_64.AppImage
+
+    - name: Subir Instalador .AppImage (Linux)
+      if: matrix.os == 'ubuntu-latest'
+      uses: actions/upload-artifact@v4
+      with:
+        name: KineticCU-Linux-AppImage
+        path: KineticCU-x86_64.AppImage        chmod +x AppDir/AppRun
 
     - name: Generar Instalador .AppImage Oficial (Linux)
       if: matrix.os == 'ubuntu-latest'
