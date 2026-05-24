@@ -26,27 +26,81 @@ jobs:
         python -m pip install --upgrade pip
         pip install PyQt6 pyinstaller numpy scipy matplotlib
 
-    # Compilación en Windows
+    # ── COMPILACIÓN Y EMPAQUETADO EN WINDOWS ──────────────────────────────────
     - name: Compilar ejecutable (Windows)
       if: matrix.os == 'windows-latest'
       run: |
         python -m PyInstaller --noconsole --onedir --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg;." --add-data "interfaz.ui;." --add-data "logo.png;." --icon="logo.ico" splash_kineticcu.py
 
-    # Compilación en macOS
+    - name: Subir ejecutable (Windows)
+      if: matrix.os == 'windows-latest'
+      uses: actions/upload-artifact@v4
+      with:
+        name: KineticCU-Windows-Executable
+        path: dist/KineticCU/
+
+    # ── COMPILACIÓN Y CREACIÓN DE INSTALADOR .DMG (MACOS) ─────────────────────
     - name: Compilar ejecutable (macOS)
       if: matrix.os == 'macos-latest'
       run: |
-        python -m PyInstaller --noconsole --onedir --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg:." --add-data "interfaz.ui:." --add-data "logo.png:." --icon="logo.ico" splash_kineticcu.py
+        python -m PyInstaller --noconsole --windowed --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg:." --add-data "interfaz.ui:." --add-data "logo.png:." --icon="logo.ico" splash_kineticcu.py
 
-    # Compilación en Linux
+    - name: Instalar creador de DMG (macOS)
+      if: matrix.os == 'macos-latest'
+      run: brew install create-dmg
+
+    - name: Generar Instalador .DMG Oficial
+      if: matrix.os == 'macos-latest'
+      run: |
+        mkdir dmg_out
+        create-dmg \
+          --volname "Instalador KineticCU" \
+          --window-size 500 340 \
+          --icon-size 100 \
+          --icon "KineticCU.app" 175 120 \
+          --app-drop-link 325 120 \
+          "dmg_out/KineticCU.dmg" \
+          "dist/KineticCU.app"
+
+    - name: Subir Instalador .DMG (macOS)
+      if: matrix.os == 'macos-latest'
+      uses: actions/upload-artifact@v4
+      with:
+        name: KineticCU-macOS-Installer
+        path: dmg_out/KineticCU.dmg
+
+    # ── COMPILACIÓN Y CREACIÓN DE APPIMAGE (LINUX) ────────────────────────────
     - name: Compilar ejecutable (Linux)
       if: matrix.os == 'ubuntu-latest'
       run: |
         python -m PyInstaller --noconsole --onedir --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg:." --add-data "interfaz.ui:." --add-data "logo.png:." --icon="logo.ico" splash_kineticcu.py
 
-    # Subir los archivos resultantes a la plataforma para su descarga
-    - name: Subir artefacto compilado
+    - name: Preparar AppDir para AppImage (Linux)
+      if: matrix.os == 'ubuntu-latest'
+      run: |
+        mkdir -p AppDir/usr/bin
+        mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
+        cp -r dist/KineticCU/* AppDir/usr/bin/
+        cp logo.png AppDir/usr/share/icons/hicolor/256x256/apps/kineticcu.png
+        cp logo.png AppDir/kineticcu.png
+        
+        # Crear archivo .desktop obligatorio para Linux
+        echo -e "[Desktop Entry]\nType=Application\nName=KineticCU\nExec=KineticCU\nIcon=kineticcu\nCategories=Science;Education;" > AppDir/kineticcu.desktop
+        
+        # Descargar AppRun e integrarlo
+        wget -O AppDir/AppRun https://github.com/AppImage/AppImageKit/releases/download/13/AppRun-x86_64
+        chmod +x AppDir/AppRun
+
+    - name: Generar Instalador .AppImage Oficial (Linux)
+      if: matrix.os == 'ubuntu-latest'
+      run: |
+        wget https://github.com/AppImage/AppImageKit/releases/download/13/appimagetool-x86_64.AppImage
+        chmod +x appimagetool-x86_64.AppImage
+        ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir KineticCU-x86_64.AppImage
+
+    - name: Subir Instalador .AppImage (Linux)
+      if: matrix.os == 'ubuntu-latest'
       uses: actions/upload-artifact@v4
       with:
-        name: KineticCU-${{ matrix.os }}
-        path: dist/KineticCU/
+        name: KineticCU-Linux-AppImage
+        path: KineticCU-x86_64.AppImage
