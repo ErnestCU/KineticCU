@@ -801,7 +801,7 @@ class KineticCU_App(QMainWindow):
         super().__init__()
         
         # Cargar interfaz
-        uic.loadUi("interfaz.ui", self)
+        uic.loadUi(resource_path("interfaz.ui"), self)
         
         # Dentro de __init__:
         self.setWindowIcon(QIcon("logo.png"))
