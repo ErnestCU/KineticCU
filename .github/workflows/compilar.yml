@@ -5,26 +5,29 @@ on:
     tags:
       - 'v*'
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true   # ← Elimina los warnings de Node.js
+
 jobs:
 
   # ══════════════════════════════════════
-  #  WINDOWS → genera KineticCU.exe
+  #  WINDOWS
   # ══════════════════════════════════════
   build-windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.2.2
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Instalar dependencias
         run: |
           pip install pyinstaller
           pip install -r requirements.txt
 
-      - name: Build Windows EXE
+      - name: Compilar EXE
         run: >
           pyinstaller
           --onefile
@@ -45,40 +48,49 @@ jobs:
           --hidden-import=PyQt6.QtSvg
           splash_kineticcu.py
 
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: KineticCU-Windows
           path: dist/KineticCU.exe
 
   # ══════════════════════════════════════
-  #  LINUX → genera binario ejecutable
+  #  LINUX  ← aquí estaba el fallo
   # ══════════════════════════════════════
   build-linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04          # ← Versión fija, más estable que ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.2.2
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: '3.11'
 
-      - name: Install system dependencies
+      - name: Instalar dependencias del sistema
         run: |
-          sudo apt-get update
+          sudo apt-get update -y
           sudo apt-get install -y \
             libxcb-xinerama0 \
             libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-xkb1 \
+            libxkbcommon-x11-0 \
             libgl1-mesa-glx \
             libglib2.0-0 \
-            libdbus-1-3
+            libdbus-1-3 \
+            libegl1 \
+            libfontconfig1
 
-      - name: Install Python dependencies
+      - name: Instalar dependencias Python
         run: |
           pip install pyinstaller
           pip install -r requirements.txt
 
-      - name: Build Linux binary
+      - name: Compilar binario Linux
         run: >
           pyinstaller
           --onefile
@@ -99,30 +111,29 @@ jobs:
           --hidden-import=PyQt6.QtSvg
           splash_kineticcu.py
 
-      - name: Upload Linux artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: KineticCU-Linux
           path: dist/KineticCU
 
   # ══════════════════════════════════════
-  #  MAC → genera .app comprimido en zip
+  #  MAC
   # ══════════════════════════════════════
   build-mac:
-    runs-on: macos-latest
+    runs-on: macos-13              # ← Versión fija, más estable que macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.2.2
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5.6.0
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
+      - name: Instalar dependencias
         run: |
           pip install pyinstaller
           pip install -r requirements.txt
 
-      - name: Build Mac app
+      - name: Compilar app Mac
         run: >
           pyinstaller
           --onefile
@@ -143,11 +154,10 @@ jobs:
           --hidden-import=PyQt6.QtSvg
           splash_kineticcu.py
 
-      - name: Compress .app for download
+      - name: Comprimir .app
         run: zip -r KineticCU-Mac.zip dist/KineticCU.app
 
-      - name: Upload Mac artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: KineticCU-Mac
           path: KineticCU-Mac.zip
