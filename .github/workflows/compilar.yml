@@ -1,120 +1,153 @@
-name: Compilar Multiplataforma KineticCU
+name: Build KineticCU Installers
 
 on:
   push:
-    branches: [ main, master, principal ]
+    tags:
+      - 'v*'
 
 jobs:
-  build:
-    name: Compilar para ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
 
+  # ══════════════════════════════════════
+  #  WINDOWS → genera KineticCU.exe
+  # ══════════════════════════════════════
+  build-windows:
+    runs-on: windows-latest
     steps:
-    - name: Descargar el código del repositorio
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Configurar entorno de Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Instalar dependencias del sistema y de Python
-      run: |
-        python -m pip install --upgrade pip
-        pip install PyQt6 pyinstaller numpy scipy matplotlib
+      - name: Install dependencies
+        run: |
+          pip install pyinstaller
+          pip install -r requirements.txt
 
-    # ── COMPILACIÓN Y EMPAQUETADO EN WINDOWS ──────────────────────────────────
-    - name: Compilar ejecutable (Windows)
-      if: matrix.os == 'windows-latest'
-      run: |
-        python -m PyInstaller --noconsole --onedir --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg;." --add-data "interfaz.ui;." --add-data "logo.png;." --icon="logo.ico" splash_kineticcu.py
+      - name: Build Windows EXE
+        run: >
+          pyinstaller
+          --onefile
+          --windowed
+          --name=KineticCU
+          --icon=logo.ico
+          --add-data "interfaz.ui;."
+          --add-data "Presentacion_Vent_Princ.jpg;."
+          --add-data "logo.ico;."
+          --add-data "logo.png;."
+          --hidden-import=lmfit
+          --hidden-import=scipy.stats
+          --hidden-import=scipy.optimize
+          --hidden-import=scipy.linalg
+          --hidden-import=pandas
+          --hidden-import=openpyxl
+          --hidden-import=matplotlib.backends.backend_qtagg
+          --hidden-import=PyQt6.QtSvg
+          splash_kineticcu.py
 
-    - name: Subir ejecutable (Windows)
-      if: matrix.os == 'windows-latest'
-      uses: actions/upload-artifact@v4
-      with:
-        name: KineticCU-Windows-Executable
-        path: dist/KineticCU/
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KineticCU-Windows
+          path: dist/KineticCU.exe
 
-    # ── COMPILACIÓN Y CREACIÓN DE INSTALADOR .DMG (MACOS) ─────────────────────
-    - name: Compilar ejecutable (macOS)
-      if: matrix.os == 'macos-latest'
-      run: |
-        python -m PyInstaller --noconsole --windowed --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg:." --add-data "interfaz.ui:." --add-data "logo.png:." --icon="logo.ico" splash_kineticcu.py
+  # ══════════════════════════════════════
+  #  LINUX → genera binario ejecutable
+  # ══════════════════════════════════════
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-    - name: Instalar creador de DMG (macOS)
-      if: matrix.os == 'macos-latest'
-      run: brew install create-dmg
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Generar Instalador .DMG Oficial
-      if: matrix.os == 'macos-latest'
-      run: |
-        mkdir dmg_out
-        create-dmg \
-          --volname "Instalador KineticCU" \
-          --window-size 500 340 \
-          --icon-size 100 \
-          --icon "KineticCU.app" 175 120 \
-          --app-drop-link 325 120 \
-          "dmg_out/KineticCU.dmg" \
-          "dist/KineticCU.app"
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxcb-xinerama0 \
+            libxcb-cursor0 \
+            libgl1-mesa-glx \
+            libglib2.0-0 \
+            libdbus-1-3
 
-    - name: Subir Instalador .DMG (macOS)
-      if: matrix.os == 'macos-latest'
-      uses: actions/upload-artifact@v4
-      with:
-        name: KineticCU-macOS-Installer
-        path: dmg_out/KineticCU.dmg
+      - name: Install Python dependencies
+        run: |
+          pip install pyinstaller
+          pip install -r requirements.txt
 
-    # ── COMPILACIÓN Y CREACIÓN DE APPIMAGE (LINUX) ────────────────────────────
-    - name: Compilar ejecutable (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        python -m PyInstaller --noconsole --onedir --name="KineticCU" --add-data "Presentacion_Vent_Princ.jpg:." --add-data "interfaz.ui:." --add-data "logo.png:." --icon="logo.ico" splash_kineticcu.py
+      - name: Build Linux binary
+        run: >
+          pyinstaller
+          --onefile
+          --windowed
+          --name=KineticCU
+          --icon=logo.png
+          --add-data "interfaz.ui:."
+          --add-data "Presentacion_Vent_Princ.jpg:."
+          --add-data "logo.ico:."
+          --add-data "logo.png:."
+          --hidden-import=lmfit
+          --hidden-import=scipy.stats
+          --hidden-import=scipy.optimize
+          --hidden-import=scipy.linalg
+          --hidden-import=pandas
+          --hidden-import=openpyxl
+          --hidden-import=matplotlib.backends.backend_qtagg
+          --hidden-import=PyQt6.QtSvg
+          splash_kineticcu.py
 
-    - name: Preparar AppDir para AppImage (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        mkdir -p AppDir/usr/bin
-        mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
-        cp -r dist/KineticCU/* AppDir/usr/bin/
-        cp logo.png AppDir/usr/share/icons/hicolor/256x256/apps/kineticcu.png
-        cp logo.png AppDir/kineticcu.png
-        
-        # Crear archivo .desktop obligatorio para Linux
-        echo -e "[Desktop Entry]\nType=Application\nName=KineticCU\nExec=KineticCU\nIcon=kineticcu\nCategories=Science;Education;" > AppDir/kineticcu.desktop
-        
-        # Descarga de AppRun mediante curl para evitar bloqueos
-        curl -L -o AppDir/AppRun https://github.com/AppImage/AppImageKit/releases/download/continuous/AppRun-x86_64
-        chmod +x AppDir/AppRun
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KineticCU-Linux
+          path: dist/KineticCU
 
-    - name: Generar Instalador .AppImage Oficial (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        curl -L -o appimagetool-x86_64.AppImage https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
-        chmod +x appimagetool-x86_64.AppImage
-        ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir KineticCU-x86_64.AppImage
+  # ══════════════════════════════════════
+  #  MAC → genera .app comprimido en zip
+  # ══════════════════════════════════════
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
 
-    - name: Subir Instalador .AppImage (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      uses: actions/upload-artifact@v4
-      with:
-        name: KineticCU-Linux-AppImage
-        path: KineticCU-x86_64.AppImage        chmod +x AppDir/AppRun
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
-    - name: Generar Instalador .AppImage Oficial (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      run: |
-        wget https://github.com/AppImage/AppImageKit/releases/download/13/appimagetool-x86_64.AppImage
-        chmod +x appimagetool-x86_64.AppImage
-        ARCH=x86_64 ./appimagetool-x86_64.AppImage AppDir KineticCU-x86_64.AppImage
+      - name: Install dependencies
+        run: |
+          pip install pyinstaller
+          pip install -r requirements.txt
 
-    - name: Subir Instalador .AppImage (Linux)
-      if: matrix.os == 'ubuntu-latest'
-      uses: actions/upload-artifact@v4
-      with:
-        name: KineticCU-Linux-AppImage
-        path: KineticCU-x86_64.AppImage
+      - name: Build Mac app
+        run: >
+          pyinstaller
+          --onefile
+          --windowed
+          --name=KineticCU
+          --icon=logo.png
+          --add-data "interfaz.ui:."
+          --add-data "Presentacion_Vent_Princ.jpg:."
+          --add-data "logo.ico:."
+          --add-data "logo.png:."
+          --hidden-import=lmfit
+          --hidden-import=scipy.stats
+          --hidden-import=scipy.optimize
+          --hidden-import=scipy.linalg
+          --hidden-import=pandas
+          --hidden-import=openpyxl
+          --hidden-import=matplotlib.backends.backend_qtagg
+          --hidden-import=PyQt6.QtSvg
+          splash_kineticcu.py
+
+      - name: Compress .app for download
+        run: zip -r KineticCU-Mac.zip dist/KineticCU.app
+
+      - name: Upload Mac artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KineticCU-Mac
+          path: KineticCU-Mac.zip
