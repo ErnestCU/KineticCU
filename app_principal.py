@@ -7,6 +7,7 @@ import datetime
 import re
 import matplotlib.ticker as ticker
 import matplotlib.pyplot as plt
+import os
 
 from PyQt6.QtGui import QIcon
 from PyQt6.QtGui import QRegularExpressionValidator, QKeySequence, QColor
@@ -34,6 +35,11 @@ from matplotlib.figure import Figure
 from cinetica_matematica import KineticEngine
 from PyQt6.QtCore import Qt
 
+def resource_path(relative_path):
+    """Obtiene la ruta correcta tanto en desarrollo como empaquetado."""
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.join(os.path.abspath("."), relative_path)
 
 # ---------------------------------------------------------
 # 1. TU CLASE TOOLBAR (Ya la tenías)
