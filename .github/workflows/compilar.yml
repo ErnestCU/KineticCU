@@ -6,7 +6,7 @@ on:
       - 'v*'
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true   # ← Elimina los warnings de Node.js
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
 
@@ -54,9 +54,9 @@ jobs:
           path: dist/KineticCU.exe
 
   # ══════════════════════════════════════
-  #  LINUX  ← aquí estaba el fallo
+  #  LINUX
   # ══════════════════════════════════════
-build-linux:
+  build-linux:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4.2.2
@@ -116,12 +116,12 @@ build-linux:
         with:
           name: KineticCU-Linux
           path: dist/KineticCU
-  
+
   # ══════════════════════════════════════
   #  MAC
   # ══════════════════════════════════════
   build-mac:
-    runs-on: macos-13              # ← Versión fija, más estable que macos-latest
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4.2.2
 
