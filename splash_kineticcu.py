@@ -16,6 +16,12 @@ from PyQt6.QtGui import (
     QFontDatabase,
 )
 
+def resource_path(relative_path):
+    """Obtiene la ruta correcta tanto en desarrollo como empaquetado."""
+    if hasattr(sys, '_MEIPASS'):
+        return os.path.join(sys._MEIPASS, relative_path)
+    return os.path.join(os.path.abspath("."), relative_path)
+
 # ── Archivo de fondo ────────────────────────────────────────────────────────
 IMAGE_PATH = "Presentacion_Vent_Princ.jpg"  # o .png
 
