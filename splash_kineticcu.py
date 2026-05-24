@@ -23,7 +23,7 @@ def resource_path(relative_path):
     return os.path.join(os.path.abspath("."), relative_path)
 
 # ── Archivo de fondo ────────────────────────────────────────────────────────
-IMAGE_PATH = "Presentacion_Vent_Princ.jpg"  # o .png
+IMAGE_PATH = resource_path("Presentacion_Vent_Princ.jpg")  # o .png
 
 # Duración total del splash en milisegundos (4 segundos)
 DURACION_TOTAL_MS = 4000
