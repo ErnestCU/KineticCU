@@ -28,25 +28,26 @@ jobs:
           pip install -r requirements.txt
 
       - name: Compilar EXE
-        run: >
-          pyinstaller
-          --onefile
-          --windowed
-          --name=KineticCU
-          --icon=logo.ico
-          --add-data "interfaz.ui;."
-          --add-data "Presentacion_Vent_Princ.jpg;."
-          --add-data "logo.ico;."
-          --add-data "logo.png;."
-          --hidden-import=lmfit
-          --hidden-import=scipy.stats
-          --hidden-import=scipy.optimize
-          --hidden-import=scipy.linalg
-          --hidden-import=pandas
-          --hidden-import=openpyxl
-          --hidden-import=matplotlib.backends.backend_qtagg
-          --hidden-import=PyQt6.QtSvg
+        run: |
+          pyinstaller `
+          --onefile `
+          --windowed `
+          --name=KineticCU `
+          --icon=logo.ico `
+          --add-data "interfaz.ui;." `
+          --add-data "Presentacion_Vent_Princ.jpg;." `
+          --add-data "logo.ico;." `
+          --add-data "logo.png;." `
+          --hidden-import=lmfit `
+          --hidden-import=scipy.stats `
+          --hidden-import=scipy.optimize `
+          --hidden-import=scipy.linalg `
+          --hidden-import=pandas `
+          --hidden-import=openpyxl `
+          --hidden-import=matplotlib.backends.backend_qtagg `
+          --hidden-import=PyQt6.QtSvg `
           splash_kineticcu.py
+        shell: pwsh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -92,24 +93,24 @@ jobs:
           pip install -r requirements.txt
 
       - name: Compilar binario Linux
-        run: >
-          pyinstaller
-          --onefile
-          --windowed
-          --name=KineticCU
-          --icon=logo.png
-          --add-data "interfaz.ui:."
-          --add-data "Presentacion_Vent_Princ.jpg:."
-          --add-data "logo.ico:."
-          --add-data "logo.png:."
-          --hidden-import=lmfit
-          --hidden-import=scipy.stats
-          --hidden-import=scipy.optimize
-          --hidden-import=scipy.linalg
-          --hidden-import=pandas
-          --hidden-import=openpyxl
-          --hidden-import=matplotlib.backends.backend_qtagg
-          --hidden-import=PyQt6.QtSvg
+        run: |
+          pyinstaller \
+          --onefile \
+          --windowed \
+          --name=KineticCU \
+          --icon=logo.png \
+          --add-data "interfaz.ui:." \
+          --add-data "Presentacion_Vent_Princ.jpg:." \
+          --add-data "logo.ico:." \
+          --add-data "logo.png:." \
+          --hidden-import=lmfit \
+          --hidden-import=scipy.stats \
+          --hidden-import=scipy.optimize \
+          --hidden-import=scipy.linalg \
+          --hidden-import=pandas \
+          --hidden-import=openpyxl \
+          --hidden-import=matplotlib.backends.backend_qtagg \
+          --hidden-import=PyQt6.QtSvg \
           splash_kineticcu.py
 
       - uses: actions/upload-artifact@v4
@@ -135,24 +136,24 @@ jobs:
           pip install -r requirements.txt
 
       - name: Compilar app Mac
-        run: >
-          pyinstaller
-          --onefile
-          --windowed
-          --name=KineticCU
-          --icon=logo.png
-          --add-data "interfaz.ui:."
-          --add-data "Presentacion_Vent_Princ.jpg:."
-          --add-data "logo.ico:."
-          --add-data "logo.png:."
-          --hidden-import=lmfit
-          --hidden-import=scipy.stats
-          --hidden-import=scipy.optimize
-          --hidden-import=scipy.linalg
-          --hidden-import=pandas
-          --hidden-import=openpyxl
-          --hidden-import=matplotlib.backends.backend_qtagg
-          --hidden-import=PyQt6.QtSvg
+        run: |
+          pyinstaller \
+          --onefile \
+          --windowed \
+          --name=KineticCU \
+          --icon=logo.png \
+          --add-data "interfaz.ui:." \
+          --add-data "Presentacion_Vent_Princ.jpg:." \
+          --add-data "logo.ico:." \
+          --add-data "logo.png:." \
+          --hidden-import=lmfit \
+          --hidden-import=scipy.stats \
+          --hidden-import=scipy.optimize \
+          --hidden-import=scipy.linalg \
+          --hidden-import=pandas \
+          --hidden-import=openpyxl \
+          --hidden-import=matplotlib.backends.backend_qtagg \
+          --hidden-import=PyQt6.QtSvg \
           splash_kineticcu.py
 
       - name: Comprimir .app
