@@ -51,15 +51,12 @@ jobs:
         shell: pwsh
         run: |
           $url = "${{ github.event.release.upload_url }}" -replace '\{\?.*\}',''
-          Invoke-RestMethod `
-            -Uri "${url}?name=KineticCU-Windows.exe" `
-            -Method Post `
-            -Headers @{
-              Authorization = "Bearer ${{ secrets.GITHUB_TOKEN }}"
-              "Content-Type" = "application/octet-stream"
-            } `
-            -InFile "dist/KineticCU.exe"
-
+          $uploadUrl = "${url}?name=KineticCU-Windows.exe"
+          curl.exe -s `
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" `
+            -H "Content-Type: application/octet-stream" `
+            --data-binary "@dist/KineticCU.exe" `
+            "$uploadUrl"
   build-linux:
     runs-on: ubuntu-22.04
     steps:
