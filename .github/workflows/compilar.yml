@@ -1,9 +1,8 @@
 name: Build KineticCU Installers
 
 on:
-  push:
-    tags:
-      - 'v*'
+  release:
+    types: [created]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -50,14 +49,16 @@ jobs:
         shell: pwsh
 
       - name: Subir EXE al Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: dist/KineticCU.exe
-          asset_name: KineticCU-Windows.exe
-          asset_content_type: application/octet-stream
+        shell: pwsh
+        run: |
+          $uploadUrl = "${{ github.event.release.upload_url }}" -replace '\{\?.*\}', ''
+          $filePath = "dist/KineticCU.exe"
+          $fileName = "KineticCU-Windows.exe"
+          Invoke-RestMethod `
+            -Uri "$uploadUrl`?name=$fileName" `
+            -Method Post `
+            -Headers @{ Authorization = "Bearer ${{ secrets.GITHUB_TOKEN }}"; "Content-Type" = "application/octet-stream" } `
+            -InFile $filePath
 
   # ══════════════════════════════════════
   #  LINUX
@@ -119,14 +120,13 @@ jobs:
           splash_kineticcu.py
 
       - name: Subir binario al Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: dist/KineticCU
-          asset_name: KineticCU-Linux
-          asset_content_type: application/octet-stream
+        run: |
+          UPLOAD_URL=$(echo "${{ github.event.release.upload_url }}" | sed 's/{?name,label}//')
+          curl -s \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary @dist/KineticCU \
+            "$UPLOAD_URL?name=KineticCU-Linux"
 
   # ══════════════════════════════════════
   #  MAC
@@ -170,11 +170,10 @@ jobs:
         run: zip -r KineticCU-Mac.zip dist/KineticCU.app
 
       - name: Subir .app al Release
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ github.event.release.upload_url }}
-          asset_path: KineticCU-Mac.zip
-          asset_name: KineticCU-Mac.zip
-          asset_content_type: application/zip
+        run: |
+          UPLOAD_URL=$(echo "${{ github.event.release.upload_url }}" | sed 's/{?name,label}//')
+          curl -s \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Content-Type: application/zip" \
+            --data-binary @KineticCU-Mac.zip \
+            "$UPLOAD_URL?name=KineticCU-Mac.zip"
