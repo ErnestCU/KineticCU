@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+dist/
+build/
+*.spec
+
+# PyInstaller
+*.spec
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Entornos virtuales
+venv/
+env/
+.env/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
