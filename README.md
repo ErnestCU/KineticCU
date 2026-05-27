@@ -7,7 +7,7 @@
 **Software de Análisis de Cinética Enzimática**  
 **Enzymatic Kinetics Analysis Software**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![PyQt6](https://img.shields.io/badge/UI-PyQt6-green.svg)](https://pypi.org/project/PyQt6/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)]()
@@ -183,9 +183,11 @@ For bug reports, suggestions, or scientific inquiries:
 
 ## 📄 Licencia / License
 
-Este proyecto está bajo la Licencia MIT. Consulta el archivo [LICENSE](LICENSE) para más detalles.  
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+Este proyecto está bajo la Licencia **GNU GPL v3.0**. Cualquier trabajo derivado debe mantener
+el mismo código abierto, público y gratuito. Consulta el archivo [LICENSE](LICENSE) para más detalles.
 
+This project is licensed under the **GNU GPL v3.0**. Any derivative work must remain
+open source, public, and free. See the [LICENSE](LICENSE) file for details.
 ---
 
 ## 📚 Cita / Citation
