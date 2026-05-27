@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "Si usas este software, por favor cítalo usando estos metadatos."
+title: "KineticCU V2.0"
+version: 2.0.0
+license: GPL-3.0
+authors:
+  - family-names: "Rojas Martínez"
+    given-names: "Ernesto"
+    affiliation: "Universidad de Oriente, Santiago de Cuba"
+  - family-names: "Bory Prevez"
+    given-names: "Henry"
+    affiliation: "Universidad de Oriente, Santiago de Cuba"
+  - family-names: "Rodríguez Heredia"
+    given-names: "Dunia"
+    affiliation: "Universidad de Oriente, Santiago de Cuba"
+  - family-names: "Arias Lafargue"
+    given-names: "Telvia"
+    affiliation: "Universidad de Oriente, Santiago de Cuba"
+date-released: 2026-05-27
+url: "https://github.com/ErnestCU/KineticCU"
+repository-code: "https://github.com/ErnestCU/KineticCU"
+abstract: "Software de análisis de cinética enzimática con diagnóstico global
+  de inhibición mediante AICc y exportación EnzymeML/STRENDA."
+keywords:
+  - enzymology
+  - kinetics
+  - michaelis-menten
+  - enzyme inhibition
+  - bioinformatics
+  - python
