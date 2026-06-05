@@ -56,7 +56,7 @@ class SplashKineticCU(QWidget):
 
         # ── Configuración de ventana (Con bordes y barra de título) ─────────
         # Dentro de __init__:
-        self.setWindowIcon(QIcon("logo.png"))
+        self.setWindowIcon(QIcon(resource_path("logo.png")))
         self.setWindowTitle("KineticCU V2.0")
         self.setWindowFlags(
             Qt.WindowType.Window  # Ventana normal con bordes decorativos de OS
