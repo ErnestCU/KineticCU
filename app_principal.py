@@ -804,7 +804,7 @@ class KineticCU_App(QMainWindow):
         uic.loadUi(resource_path("interfaz.ui"), self)
         
         # Dentro de __init__:
-        self.setWindowIcon(QIcon("logo.png"))
+        self.setWindowIcon(QIcon(resource_path("logo.png")))
         self.setWindowTitle("KineticCU v2.0 - Advanced Enzymatic Kinetics")
         self.setWindowFlags(self.windowFlags() & ~Qt.WindowType.WindowMaximizeButtonHint)
         
