@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Si usas este software, por favor cítalo usando estos metadatos."
 title: "KineticCU V2.0"
-version: 2.0.0
+version: 2.1.0
 license: GPL-3.0
 authors:
   - family-names: "Rojas Martínez"
@@ -16,15 +16,21 @@ authors:
   - family-names: "Arias Lafargue"
     given-names: "Telvia"
     affiliation: "Universidad de Oriente, Santiago de Cuba"
-date-released: 2026-05-27
+date-released: 2026-11-28
 url: "https://github.com/ErnestCU/KineticCU"
 repository-code: "https://github.com/ErnestCU/KineticCU"
-abstract: "Software de análisis de cinética enzimática con diagnóstico global
-  de inhibición mediante AICc y exportación EnzymeML/STRENDA."
+abstract: "Software multiplataforma y bilingüe (ES/EN) para el análisis cuantitativo de cinética e inhibición enzimática mediante regresión no lineal (NLLS), ecuación cuadrática de Morrison (tight-binding), diagnóstico global multi-concentración con AICc, gráficas de Dixon y Cornish-Bowden, réplicas experimentales con bandas IC 95% exactas (t-Student) y exportación FAIR bajo estándares EnzymeML/STRENDA."
 keywords:
   - enzymology
-  - kinetics
+  - enzyme-kinetics
   - michaelis-menten
-  - enzyme inhibition
+  - morrison-equation
+  - tight-binding-inhibition
+  - enzyme-inhibition
+  - dixon-plot
+  - cornish-bowden
+  - akaike-information-criterion
+  - strenda
+  - enzymeml
   - bioinformatics
   - python
