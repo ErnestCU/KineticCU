@@ -2,7 +2,7 @@
 
 # KineticCU V2.1.0
 ![KineticCU](20260527_044745.jpg)
-![KineticCU](20260527_043134.jpg)
+![KineticCU](20260527_043134.JPG)
 
 **Software de Análisis Cuantitativo de Cinética e Inhibición Enzimática**  
 **Quantitative Enzyme Kinetics & Inhibition Analysis Software**
