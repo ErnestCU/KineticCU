@@ -39,7 +39,7 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QTableWidgetItem,
     QFileDialog,
-    QVBoxLayout,2
+    QVBoxLayout,
     QHBoxLayout,
     QSplitter,
     QSplitterHandle,
