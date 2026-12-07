@@ -1,6 +1,6 @@
 <div align="center">
 
-# KineticCU V2.0
+# KineticCU V2.1.0
 ![KineticCU](20260527_044745.jpg)
 ![KineticCU](20260527_043134.jpg)
 
