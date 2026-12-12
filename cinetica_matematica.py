@@ -78,7 +78,16 @@ class KineticEngine:
         tipo_modelo: int,
         usar_ponderacion: bool = False,
     ) -> dict:
-        mascara = (S_data > 0) & (v_data > 0)
+        if len(S_data) != len(v_data):
+            raise ValueError(
+                "S_data and v_data must have the same length."
+            )
+        mascara = (
+            (S_data > 0)
+            & (v_data > 0)
+            & np.isfinite(S_data)
+            & np.isfinite(v_data)
+        )
         S_limpio, v_limpia = S_data[mascara], v_data[mascara]
 
         if len(S_limpio) < 3:
@@ -109,13 +118,25 @@ class KineticEngine:
             params["Km"].min = LIMITE_SEGURO
             params["Ki_s"].min = LIMITE_SEGURO
 
+        else:
+            raise ValueError(
+                f"Unsupported individual model: {tipo_modelo!r}. "
+                "Supported models are 0, 1 and 2."
+            )
+
         pesos_lmfit = 1.0 / np.clip(v_limpia, 1e-8, None) if usar_ponderacion else None
         resultado = modelo.fit(v_limpia, params, S=S_limpio, weights=pesos_lmfit)
 
-        try:
-            _, shapiro_p = stats.shapiro(resultado.residual)
-        except Exception:
+        residuos = np.asarray(resultado.residual)
+
+        if residuos.size > 0 and np.all(residuos == residuos.flat[0]):
+            # Sin variación, Shapiro-Wilk no está definido.
             shapiro_p = np.nan
+        else:
+            try:
+                _, shapiro_p = stats.shapiro(residuos)
+            except Exception:
+                shapiro_p = np.nan
 
         dic_resultados = {
             "RMSE": np.sqrt(resultado.chisqr / resultado.ndata),
@@ -165,7 +186,18 @@ class KineticEngine:
         I_global: np.ndarray,
         usar_ponderacion: bool = False,
     ) -> list:
-        mascara = (S_global > 0) & (v_global > 0) & (I_global >= 0)
+        if not (len(S_global) == len(v_global) == len(I_global)):
+            raise ValueError(
+                "S_global, v_global and I_global must have the same length."
+            )
+        mascara = (
+            (S_global > 0)
+            & (v_global > 0)
+            & (I_global >= 0)
+            & np.isfinite(S_global)
+            & np.isfinite(v_global)
+            & np.isfinite(I_global)
+        )
         S_limpio, v_limpia, I_limpio = (
             S_global[mascara],
             v_global[mascara],

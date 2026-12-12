@@ -288,6 +288,20 @@ class MotorIncertidumbreCinetica:
         vmax = float(cond.get("Vmax", np.nan))
         k_val = float(cond.get("K_val", np.nan))
 
+        if tipo_modelo == 3:
+            from morrison_kcu import evaluar_morrison, jacobiano_morrison
+
+            et = float(cond.get("Et_usado", np.nan))
+            if not np.isfinite(et) or et <= 0:
+                raise ValueError(
+                    "[E]t válida es necesaria para evaluar Morrison."
+                )
+
+            return (
+                evaluar_morrison(S_arr, et, vmax, k_val),
+                jacobiano_morrison(S_arr, et, vmax, k_val),
+            )
+
         if tipo_modelo == 0:
             denom = k_val + S_arr + eps
             v_hat = (vmax * S_arr) / denom
@@ -329,7 +343,8 @@ class MotorIncertidumbreCinetica:
 
         S_raw = np.asarray(cond.get("S", []), dtype=float)
         v_raw = np.asarray(cond.get("v", []), dtype=float)
-        mask = np.isfinite(S_raw) & np.isfinite(v_raw) & (S_raw > 0) & (v_raw > 0)
+        x_valido = (S_raw >= 0) if tipo_modelo == 3 else (S_raw > 0)
+        mask = np.isfinite(S_raw) & np.isfinite(v_raw) & x_valido & (v_raw > 0)
         S_ok, v_ok = S_raw[mask], v_raw[mask]
 
         p = 2 if tipo_modelo == 0 else 3
@@ -439,7 +454,10 @@ class MotorIncertidumbreCinetica:
         """Calcula medias y barras de error en el espacio de la gráfica activa."""
         S_raw = np.asarray(cond.get("S", []), dtype=float)
         v_raw = np.asarray(cond.get("v", []), dtype=float)
-        mask = np.isfinite(S_raw) & np.isfinite(v_raw) & (S_raw > 0) & (v_raw > 0)
+
+        x_valido = (S_raw >= 0) if tipo_modelo == 3 else (S_raw > 0)
+        mask = np.isfinite(S_raw) & np.isfinite(v_raw) & x_valido & (v_raw > 0)
+
         S_ok, v_ok = S_raw[mask], v_raw[mask]
         if len(S_ok) == 0:
             return {"valido": False, "tiene_replicas": False}
@@ -492,7 +510,12 @@ class MotorIncertidumbreCinetica:
             nombre = str(cond.get("name", ""))
             S_raw = np.asarray(cond.get("S", []), dtype=float)
             v_raw = np.asarray(cond.get("v", []), dtype=float)
-            mask = np.isfinite(S_raw) & np.isfinite(v_raw) & (S_raw > 0) & (v_raw > 0)
+            x_valido = (
+                (S_raw >= 0)
+                if cond.get("_incluir_x_cero", False)
+                else (S_raw > 0)
+            )
+            mask = np.isfinite(S_raw) & np.isfinite(v_raw) & x_valido & (v_raw > 0)
             S_ok, v_ok = S_raw[mask], v_raw[mask]
             if len(S_ok) == 0:
                 continue
@@ -519,6 +542,192 @@ class MotorIncertidumbreCinetica:
                 })
         return filas
 
+def _renderizar_incertidumbre_morrison(
+    ax,
+    resultados_cineticos,
+    vista,
+    mostrar_ic95,
+    mostrar_barras_error,
+    modo_error,
+):
+    """Añade barras y banda de residuos sin reemplazar la curva de Morrison."""
+    if ax is None or not resultados_cineticos or vista not in ("mm", "residuos"):
+        return
+
+    from morrison_kcu import jacobiano_morrison
+
+    lineas = list(ax.lines)
+    extremos_y = []
+
+    for cond in resultados_cineticos:
+        if cond.get("failed", False):
+            continue
+
+        nombre = cond.get("name", "")
+        linea_pts = next(
+            (ln for ln in lineas if ln.get_label() == nombre),
+            None,
+        )
+        if linea_pts is None:
+            continue
+
+        idx = lineas.index(linea_pts)
+        siguiente = lineas[idx + 1] if idx + 1 < len(lineas) else None
+
+        linea_conectada = (
+            siguiente
+            if siguiente is not None
+            and str(siguiente.get_label()).startswith("_")
+            else None
+        )
+
+        color = linea_pts.get_color()
+
+        # La curva directa ya dibuja su propia banda.
+        # Aquí solo añadimos la banda alrededor de cero en residuos.
+        if vista == "residuos" and mostrar_ic95:
+            try:
+                cov = np.asarray(
+                    cond.get("_morrison_covar"),
+                    dtype=float,
+                )
+                t_crit = float(cond.get("t_crit_95", np.nan))
+                et = float(cond.get("Et_usado", np.nan))
+                vmax = float(cond.get("Vmax", np.nan))
+                ki = float(cond.get("K_val", np.nan))
+
+                x = np.asarray(cond.get("S", []), dtype=float)
+                y = np.asarray(cond.get("v", []), dtype=float)
+
+                mask = (
+                    np.isfinite(x)
+                    & np.isfinite(y)
+                    & (x >= 0)
+                    & (y > 0)
+                )
+                x = x[mask]
+
+                valido = (
+                    cov.shape == (2, 2)
+                    and np.all(np.isfinite(cov))
+                    and np.allclose(cov, cov.T)
+                    and np.min(np.linalg.eigvalsh(cov)) >= -1e-12
+                    and np.isfinite(t_crit)
+                    and t_crit > 0
+                    and np.isfinite(et)
+                    and et > 0
+                    and np.isfinite(vmax)
+                    and np.isfinite(ki)
+                    and ki > 0
+                    and len(x) > 0
+                )
+
+                if valido:
+                    grid = np.linspace(
+                        float(np.min(x)),
+                        float(np.max(x)),
+                        200,
+                    )
+
+                    jac = jacobiano_morrison(grid, et, vmax, ki)
+
+                    varianza = np.einsum(
+                        "ij,jk,ik->i",
+                        jac,
+                        cov,
+                        jac,
+                    )
+                    margen = t_crit * np.sqrt(
+                        np.maximum(varianza, 0.0)
+                    )
+
+                    ax.fill_between(
+                        grid,
+                        -margen,
+                        margen,
+                        color=color,
+                        alpha=0.15,
+                        linewidth=0,
+                        label="_nolegend_",
+                    )
+
+                    extremos_y.extend((
+                        -float(np.max(margen)),
+                        float(np.max(margen)),
+                    ))
+
+            except (TypeError, ValueError, np.linalg.LinAlgError):
+                pass
+
+        if not mostrar_barras_error:
+            continue
+
+        est = MotorIncertidumbreCinetica.estadisticas_replicas_vista(
+            cond,
+            3,
+            vista=vista,
+            modo_error=modo_error,
+        )
+
+        if not est.get("valido") or not est.get("tiene_replicas"):
+            continue
+
+        if modo_error == "superplot":
+            ax.plot(
+                est["x_raw"],
+                est["y_raw"],
+                linea_pts.get_marker(),
+                color=color,
+                linestyle="None",
+                markersize=max(
+                    3.5,
+                    float(linea_pts.get_markersize() or 6.0) * 0.68,
+                ),
+                alpha=0.28,
+                label="_nolegend_",
+            )
+
+        linea_pts.set_data(est["x_mean"], est["y_mean"])
+
+        if vista == "residuos" and linea_conectada is not None:
+            linea_conectada.set_data(est["x_mean"], est["y_mean"])
+
+        mask = est["mask_rep"]
+
+        if np.any(mask):
+            xr = est["x_mean"][mask]
+            yr = est["y_mean"][mask]
+            error = est["y_err"][mask]
+
+            ax.errorbar(
+                xr,
+                yr,
+                yerr=error,
+                fmt="none",
+                ecolor=color,
+                capsize=3.5,
+                label="_nolegend_",
+            )
+
+            extremos_y.extend((
+                float(np.min(yr - error)),
+                float(np.max(yr + error)),
+            ))
+
+    # Ampliar los límites solo si las barras o la banda quedarían recortadas.
+    if extremos_y:
+        abajo, arriba = ax.get_ylim()
+        relleno = 0.05 * max(arriba - abajo, 1e-9)
+
+        minimo = min(extremos_y)
+        maximo = max(extremos_y)
+
+        if minimo < abajo:
+            abajo = minimo - relleno
+        if maximo > arriba:
+            arriba = maximo + relleno
+
+        ax.set_ylim(abajo, arriba)
 
 # =====================================================================
 # RENDERIZADOR NO DESTRUCTIVO SOBRE CUALQUIER AXES DE MATPLOTLIB
@@ -532,6 +741,18 @@ def renderizar_incertidumbre_en_axes(
     Añade bandas sombreadas IC 95% y barras de error por réplicas a un Axes
     existente (pantalla, exportación blanca 300 DPI, portapapeles o PDF).
     """
+    # Morrison usa un tratamiento propio y no pasa al renderizador
+    # de los modelos de sustrato.
+    if tipo_modelo == 3:
+        _renderizar_incertidumbre_morrison(
+            ax,
+            resultados_cineticos,
+            vista,
+            mostrar_ic95,
+            mostrar_barras_error,
+            modo_error,
+        )
+        return
     if ax is None or not resultados_cineticos:
         return
     curvas_activas = [c for c in resultados_cineticos if not c.get("failed", False)]

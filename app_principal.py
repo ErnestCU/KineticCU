@@ -2230,7 +2230,7 @@ class KineticCU_App(QMainWindow):
 
     def nuevo_proyecto(self):
         if not pregunta_si_no(self, t("new_title"), t("new_msg")):
-            return
+            return False
 
         self.combo_modelos.blockSignals(True)
         self.chk_ponderacion.blockSignals(True)
@@ -2266,6 +2266,7 @@ class KineticCU_App(QMainWindow):
         self._ejemplo_activo_id = None
         self._concentraciones_inh_sugeridas.clear()
         self._proyecto_modificado = False
+        return True
 
     def guardar_estado_deshacer(self):
         if len(self.historial_undo) > 30:

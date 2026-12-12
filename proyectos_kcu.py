@@ -1,4 +1,5 @@
 import os
+import tempfile
 import sys
 import json
 import datetime
@@ -843,12 +844,35 @@ class GestorProyectosKCU(QObject):
 
     def _escribir_kcu_en_disco(self, ruta: str) -> bool:
         v = self.ventana
+        ruta_temporal = None
+
         try:
             payload = self.construir_diccionario_kcu()
-            with open(ruta, "w", encoding="utf-8") as f:
-                json.dump(payload, f, indent=2, ensure_ascii=False)
+            ruta_destino = os.path.abspath(ruta)
+            directorio = os.path.dirname(ruta_destino)
 
-            self.ruta_proyecto_actual = os.path.abspath(ruta)
+            # Escribir en la misma carpeta que el proyecto.
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=directorio,
+                prefix=".kineticcu_",
+                suffix=".tmp",
+                delete=False,
+            ) as archivo:
+                ruta_temporal = archivo.name
+                json.dump(
+                    payload,
+                    archivo,
+                    indent=2,
+                    ensure_ascii=False,
+                )
+
+            # El archivo temporal ya está cerrado antes de reemplazar.
+            os.replace(ruta_temporal, ruta_destino)
+            ruta_temporal = None
+
+            self.ruta_proyecto_actual = ruta_destino
             v._proyecto_modificado = False
             self.registrar_ruta_reciente(self.ruta_proyecto_actual)
             self.actualizar_indicadores_estado()
@@ -857,10 +881,16 @@ class GestorProyectosKCU(QObject):
             if sb is not None:
                 hora = datetime.datetime.now().strftime("%H:%M:%S")
                 sb.showMessage(
-                    _tr("status_guardado_ok", v, nom=os.path.basename(ruta), hora=hora),
+                    _tr(
+                        "status_guardado_ok",
+                        v,
+                        nom=os.path.basename(ruta),
+                        hora=hora,
+                    ),
                     5000,
                 )
             return True
+
         except Exception as e:
             QMessageBox.critical(
                 v,
@@ -868,6 +898,13 @@ class GestorProyectosKCU(QObject):
                 _tr("msg_error_escritura_txt", v, err=str(e)),
             )
             return False
+
+        finally:
+            if ruta_temporal is not None:
+                try:
+                    os.remove(ruta_temporal)
+                except OSError:
+                    pass
 
     def confirmar_cambios_sin_guardar(self) -> bool:
         """
@@ -970,12 +1007,39 @@ class GestorProyectosKCU(QObject):
             with open(ruta_abs, "r", encoding="utf-8") as f:
                 proyecto = json.load(f)
 
+            if not isinstance(proyecto, dict):
+                raise ValueError("El proyecto debe ser un objeto JSON.")
+
             columnas = proyecto.get("columnas", [])
             datos = proyecto.get("datos", [])
-            if not isinstance(columnas, list) or len(columnas) < 2 or not isinstance(datos, list):
+
+            if (
+                not isinstance(columnas, list)
+                or len(columnas) < 2
+                or not isinstance(datos, list)
+            ):
                 raise ValueError("Estructura de columnas/datos inválida.")
 
+            if not all(isinstance(fila, list) for fila in datos):
+                raise ValueError("Cada fila de datos debe ser una lista.")
+
             cfg = proyecto.get("configuracion", {}) or {}
+            if not isinstance(cfg, dict):
+                raise ValueError("La configuración debe ser un objeto.")
+
+            modelo_idx_validado = int(cfg.get("modelo_idx", 0))
+
+            metadatos = proyecto.get("metadatos_strenda") or {}
+            if not isinstance(metadatos, dict):
+                raise ValueError("Los metadatos deben ser un objeto.")
+
+            preparar_morrison = getattr(
+                self,
+                "_preparar_carga_morrison",
+                None,
+            )
+            if callable(preparar_morrison):
+                preparar_morrison(cfg)
 
             self._cargando_proyecto = True
             try:
@@ -999,7 +1063,7 @@ class GestorProyectosKCU(QObject):
 
                 # 2. Restaurar modelo, ponderación WLS y [E]t (corrige omisión histórica)
                 v.combo_modelos.blockSignals(True)
-                m_idx = int(cfg.get("modelo_idx", 0))
+                m_idx = modelo_idx_validado
                 if 0 <= m_idx < v.combo_modelos.count():
                     v.combo_modelos.setCurrentIndex(m_idx)
                 v.combo_modelos.blockSignals(False)
@@ -1170,6 +1234,7 @@ class GestorProyectosKCU(QObject):
         self.metadatos_strenda = {"enzima": "", "temp": "", "ph": "", "buffer": ""}
         v._proyecto_modificado = False
         self.actualizar_indicadores_estado()
+        return True
 
     def _envolver_metodos_proyecto(self):
         v = self.ventana

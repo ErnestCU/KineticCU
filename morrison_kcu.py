@@ -546,7 +546,7 @@ def ajustar_curva_morrison(
             ki_int_err = ki_err / phi_usado
             ki_int_ci = (ki_ci[0] / phi_usado, ki_ci[1] / phi_usado) if ki_ci is not None else None
 
-    def _fn_pred(x_eval):
+    def _fn_pred(x_eval, _cond=None):
         return evaluar_morrison(x_eval, et_f, v0_val, ki_val)
 
     return {
@@ -1120,6 +1120,25 @@ class GestorMorrisonKCU(QObject):
             return self._orig_exportar_kcu(*a, **kw)
 
         v.exportar_proyecto_kcu = _exportar_con_morrison
+                # Conectar también Guardar como / Exportar con Morrison.
+        # Para los modelos clásicos se conserva el exportador anterior.
+        gp = getattr(v, "gestor_proyectos", None)
+
+        if gp is not None and callable(
+            getattr(gp, "_orig_exportar_proyecto", None)
+        ):
+            exportador_anterior = gp._orig_exportar_proyecto
+
+            def _exportar_desde_proyectos(*a, **kw):
+                if (
+                    self.es_modo_morrison_seleccionado()
+                    or self.es_resultado_morrison_activo()
+                ):
+                    return self._exportar_proyecto_modo_morrison()
+
+                return exportador_anterior(*a, **kw)
+
+            gp._orig_exportar_proyecto = _exportar_desde_proyectos
 
     def _asegurar_et_valida_para_morrison(self, series: list) -> bool:
         v = self.ventana
@@ -1289,7 +1308,7 @@ class GestorMorrisonKCU(QObject):
         gi = getattr(self.ventana, "gestor_incertidumbre", None)
         if gi is None:
             return False
-        for attr in ("mostrar_bandas_ic", "bandas_ic_activas"):
+        for attr in ("mostrar_ic95", "mostrar_bandas_ic", "bandas_ic_activas"):
             val = getattr(gi, attr, None)
             if isinstance(val, bool):
                 return val
@@ -1460,7 +1479,12 @@ class GestorMorrisonKCU(QObject):
             residuos = v_exp - v_calc
 
             ax.plot(I_exp, residuos, marcador, color=color, markersize=ms, label=cond["name"])
-            ax.plot(I_exp, residuos, "-", color=color, alpha=0.3, linewidth=lw)
+
+            orden = np.argsort(I_exp, kind="stable")
+            ax.plot(
+                I_exp[orden], residuos[orden],
+                "-", color=color, alpha=0.3, linewidth=lw
+            )
 
         ax.spines["left"].set_position("zero")
         ax.spines["bottom"].set_position(("outward", 0))
@@ -1698,6 +1722,8 @@ class GestorMorrisonKCU(QObject):
         cls_pdf._morrison_patched = True
 
     def _generar_pdf_morrison(self, data: dict):
+        import textwrap
+
         es_en = _detectar_idioma(self.ventana) == "en"
         with PdfPages(data["ruta"]) as pdf:
             # --- PÁGINA 1: DATOS CRUDOS + GRÁFICA DE MORRISON ---
@@ -1765,7 +1791,12 @@ class GestorMorrisonKCU(QObject):
                     v_pred = evaluar_morrison(I_f, et_c, float(cond["Vmax"]), float(cond["K_val"]))
                     res_v = v_f - v_pred
                     ax_pdf.plot(I_f, res_v, mk, color=col, markersize=6, label=cond["name"])
-                    ax_pdf.plot(I_f, res_v, "-", color=col, alpha=0.35)
+
+                    orden = np.argsort(I_f, kind="stable")
+                    ax_pdf.plot(
+                        I_f[orden], res_v[orden],
+                        "-", color=col, alpha=0.35
+                    )
                 else:
                     I_teo = np.linspace(0.0, max(float(np.max(I_f)) * 1.15, et_c * 1.2), 200)
                     v_teo = evaluar_morrison(I_teo, et_c, float(cond["Vmax"]), float(cond["K_val"]))
@@ -1824,8 +1855,14 @@ class GestorMorrisonKCU(QObject):
             ax_res = fig2.add_axes([0.02, 0.62, 0.96, 0.22])
             ax_res.axis("off")
             if data["datos_res"]:
+                filas_res = [
+                    [textwrap.fill(str(fila[0]), width=16)] + list(fila[1:])
+                    if fila else []
+                    for fila in data["datos_res"]
+                ]
+
                 tabla_r = ax_res.table(
-                    cellText=data["datos_res"],
+                    cellText=filas_res,
                     colLabels=data["cols_res"],
                     loc="center",
                     cellLoc="center",
@@ -1859,7 +1896,12 @@ class GestorMorrisonKCU(QObject):
             fig2.text(
                 0.05,
                 0.51,
-                "\n\n".join(lineas_bioq) if lineas_bioq else "—",
+                "\n\n".join(
+                    textwrap.fill(
+                        linea, width=76, subsequent_indent="   "
+                    )
+                    for linea in lineas_bioq
+                ) if lineas_bioq else "—",
                 va="top",
                 fontsize=9.5,
                 family="monospace",
@@ -1942,20 +1984,31 @@ class GestorMorrisonKCU(QObject):
         if callable(orig_nuevo_v):
             def _nuevo_ventana_env(*a, **kw):
                 r = orig_nuevo_v(*a, **kw)
-                self._asegurar_item_combo_morrison()
-                self.ventana.combo_modelos.setEnabled(True)
-                self._actualizar_indicadores_modo_morrison()
+                if r is True:
+                    self._asegurar_item_combo_morrison()
+                    self.ventana.combo_modelos.setEnabled(True)
+                    self._actualizar_indicadores_modo_morrison()
                 return r
+
             self.ventana.nuevo_proyecto = _nuevo_ventana_env
-            act_nv = getattr(self.ventana, "action_nuevo", None)
-            if act_nv is not None:
-                try:
-                    act_nv.triggered.disconnect()
-                except Exception:
-                    pass
-                act_nv.triggered.connect(self.ventana.nuevo_proyecto)
 
         gp = getattr(self.ventana, "gestor_proyectos", None)
+        act_nv = getattr(self.ventana, "action_nuevo", None)
+        if act_nv is not None:
+            try:
+                act_nv.triggered.disconnect()
+            except Exception:
+                pass
+
+            if gp is not None:
+                act_nv.triggered.connect(
+                    lambda _checked=False: gp.accion_nuevo_proyecto()
+                )
+            elif callable(orig_nuevo_v):
+                act_nv.triggered.connect(
+                    lambda _checked=False: self.ventana.nuevo_proyecto()
+                )
+
         if gp is None:
             orig_imp_v = getattr(self.ventana, "importar_proyecto_kcu", None)
             if callable(orig_imp_v):
@@ -1977,21 +2030,33 @@ class GestorMorrisonKCU(QObject):
 
         orig_abrir = gp.abrir_proyecto_desde_ruta
 
-        def _abrir_con_morrison(ruta: str, *a, **kw):
+        def _preparar_carga_morrison(cfg):
             self._asegurar_item_combo_morrison()
+
+            cfg_pre = cfg.get("morrison_ki_config")
+            if isinstance(cfg_pre, dict):
+                self.config_ki_intrinseca.update(cfg_pre)
+            else:
+                self.config_ki_intrinseca["activa"] = False
+
+        gp._preparar_carga_morrison = _preparar_carga_morrison
+
+        def _abrir_con_morrison(ruta: str, *a, **kw):
+            config_anterior = dict(self.config_ki_intrinseca)
+
             try:
-                with open(ruta, "r", encoding="utf-8") as f:
-                    d_pre = json.load(f)
-                cfg_pre = (d_pre.get("configuracion") or {}).get("morrison_ki_config")
-                if isinstance(cfg_pre, dict):
-                    self.config_ki_intrinseca.update(cfg_pre)
-                else:
-                    self.config_ki_intrinseca["activa"] = False
+                ok = orig_abrir(ruta, *a, **kw)
             except Exception:
-                pass
-            ok = orig_abrir(ruta, *a, **kw)
+                self.config_ki_intrinseca.clear()
+                self.config_ki_intrinseca.update(config_anterior)
+                raise
+
             if ok:
                 self._actualizar_indicadores_modo_morrison()
+            else:
+                self.config_ki_intrinseca.clear()
+                self.config_ki_intrinseca.update(config_anterior)
+
             return ok
 
         gp.abrir_proyecto_desde_ruta = _abrir_con_morrison
@@ -2000,9 +2065,10 @@ class GestorMorrisonKCU(QObject):
 
         def _nuevo_con_morrison(*a, **kw):
             r = orig_nuevo(*a, **kw)
-            self._asegurar_item_combo_morrison()
-            self.ventana.combo_modelos.setEnabled(True)
-            self._actualizar_indicadores_modo_morrison()
+            if r is True:
+                self._asegurar_item_combo_morrison()
+                self.ventana.combo_modelos.setEnabled(True)
+                self._actualizar_indicadores_modo_morrison()
             return r
 
         gp.accion_nuevo_proyecto = _nuevo_con_morrison
