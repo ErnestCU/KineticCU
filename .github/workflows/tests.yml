@@ -1,0 +1,28 @@
+name: Pruebas de KineticCU
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas-windows:
+    runs-on: windows-2025
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4.2.2
+
+      - name: Preparar Python 3.11
+        uses: actions/setup-python@v5.6.0
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt pytest
+
+      - name: Ejecutar pruebas
+        run: python -m pytest tests -q
